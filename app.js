@@ -16,6 +16,8 @@ const retryBtn           = document.getElementById('retry-btn');
 const copyBtn            = document.getElementById('copy-btn');
 const newSearchBtn       = document.getElementById('new-search-btn');
 const chips              = document.querySelectorAll('.chip');
+const examplePills       = document.querySelectorAll('.example-pill');
+const envIndicator       = document.getElementById('env-indicator');
 
 const loadingState       = document.getElementById('loading-state');
 const errorState         = document.getElementById('error-state');
@@ -42,11 +44,11 @@ try {
     apiKey = import.meta.env.VITE_GEMINI_API_KEY;
   }
 } catch (e) {
-  // Graceful fallback for environments where process or import.meta might be restricted
   console.warn('Environment variable check encountered an error:', e.message);
 }
 
 let lastTopic = '';
+let selectedEnv = null;
 let toastTimer = null;
 let loaderInterval = null;
 
@@ -71,21 +73,61 @@ function updateCharCount() {
   charCount.style.color = len > 1800 ? '#ff8080' : len > 1500 ? '#ffb850' : '';
 }
 
+// ── Field Pills / Environments ──────────────────────────────────────────────
+examplePills.forEach(pill => {
+  pill.addEventListener('click', () => {
+    const rawText = pill.textContent.trim();
+    // Regex to separate emoji and label
+    const emojiMatch = rawText.match(/[\u{1F300}-\u{1F9FF}]|[\u{2700}-\u{27BF}]|[\u{2600}-\u{26FF}]/gu);
+    const emoji = emojiMatch ? emojiMatch[0] : '🌐';
+    const envName = rawText.replace(emoji, '').trim();
+    
+    // Toggle logic
+    if (selectedEnv === envName) {
+      selectedEnv = null;
+      pill.classList.remove('active');
+      clearEnv();
+      showToast('🌍 Switched to General Mode', 'success');
+    } else {
+      selectedEnv = envName;
+      examplePills.forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+      setEnv(emoji, envName);
+      showToast(`⚡ Environment: ${envName} Active`, 'success');
+    }
+    
+    // Update Placeholder
+    conceptInput.placeholder = selectedEnv 
+      ? `Ask anything about ${selectedEnv}...` 
+      : "e.g., Quantum entanglement, Blockchain technology, Cognitive dissonance...";
+      
+    // UI Feedback
+    conceptInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    conceptInput.focus();
+  });
+});
+
+function setEnv(emoji, name) {
+  envIndicator.innerHTML = `
+    <div class="environment-badge">
+      <span>${emoji}</span>
+      <span>${name} Mode Active</span>
+    </div>
+  `;
+}
+
+function clearEnv() {
+  envIndicator.innerHTML = '';
+}
+
 // ── Quick Chips ──────────────────────────────────────────────────────────────
 chips.forEach(chip => {
   chip.addEventListener('click', () => {
     const topic = chip.dataset.topic;
     conceptInput.value = topic;
     updateCharCount();
-    
     chips.forEach(c => c.classList.remove('active'));
     chip.classList.add('active');
-    
-    // Smooth scroll to loading state for better UX
-    loadingState.hidden = false;
-    loadingState.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    
-    // Auto-trigger simplification when a trial chip is clicked
     runSimplify(topic);
   });
 });
@@ -171,7 +213,10 @@ async function runSimplify(topic) {
     const ai = getAI();
     if (!ai) throw new Error('API key is missing.');
 
+    const envContext = selectedEnv ? `Context: This query is within the subject of "${selectedEnv}". Reframe everything from that specific perspective.` : '';
+
     const systemPrompt = `You are an expert educator. Provide clear, concise, and accurate explanations. 
+${envContext}
 You MUST return your response in a valid JSON format with these exact keys:
 1. "definition": A 1-2 sentence concise definition.
 2. "terms": An array of objects, each with "name" and "def" (brief description).

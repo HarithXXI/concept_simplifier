@@ -706,9 +706,39 @@ main { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding
   font-size: .88rem; font-weight: 500;
   color: var(--text-secondary);
   transition: all var(--fast);
-  cursor: default;
+  cursor: pointer;
+  outline: none; font-family: inherit;
+  display: flex; align-items: center; gap: 6px;
 }
 .example-pill:hover { background: rgba(79,142,247,.1); border-color: rgba(79,142,247,.3); color: var(--text-primary); transform: translateY(-2px); }
+.example-pill.active {
+  background: var(--accent-1);
+  border-color: var(--accent-2);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(79, 114, 247, 0.3);
+}
+
+.environment-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  background: rgba(79, 114, 247, 0.15);
+  border: 1px solid rgba(79, 114, 247, 0.3);
+  border-radius: 6px;
+  color: var(--accent-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 12px;
+  animation: fadeIn var(--med) ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 
 /* ── Footer ── */
 .footer {
