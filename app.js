@@ -32,7 +32,20 @@ const exampleContent     = document.getElementById('example-content');
 const toast              = document.getElementById('toast');
 
 // ── State ───────────────────────────────────────────────────────────────────
-let apiKey = (typeof process !== 'undefined' ? process.env.GEMINI_API_KEY : '') || '';
+let apiKey = '';
+
+// Check both AI Studio (process.env) and Vite/Vercel (import.meta.env)
+try {
+  if (typeof process !== 'undefined' && process.env.GEMINI_API_KEY) {
+    apiKey = process.env.GEMINI_API_KEY;
+  } else if (import.meta.env && import.meta.env.VITE_GEMINI_API_KEY) {
+    apiKey = import.meta.env.VITE_GEMINI_API_KEY;
+  }
+} catch (e) {
+  // Graceful fallback for environments where process or import.meta might be restricted
+  console.warn('Environment variable check encountered an error:', e.message);
+}
+
 let lastTopic = '';
 let toastTimer = null;
 let loaderInterval = null;
